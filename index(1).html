@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#8fba70"><title>تخته تعاملی | آموزگار سکینه مصطفی لو</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:Tahoma,Arial,sans-serif;background:#edf5e8}
+.app{height:100dvh;border:8px solid #8fba70;background:#fff;display:flex;flex-direction:column}
+header{min-height:66px;padding:9px 14px;display:flex;align-items:center;gap:10px;color:#155b3c}
+header button{border:0;border-radius:50%;background:#b7d4a2;color:#fff;font-size:24px;width:44px;height:44px}
+header strong{font-size:clamp(16px,3vw,24px)}header small{display:block;color:#56765a;font-size:12px;margin-top:5px}
+main{display:flex;direction:rtl;flex:1;min-height:0}.toolbar{width:112px;flex-shrink:0;background:#f1f8e9;overflow:auto;padding:5px;display:flex;flex-direction:column;gap:3px}
+.tool{border:0;border-radius:13px;background:transparent;padding:5px 2px;min-height:51px;color:#405340;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.tool span{font-size:22px}.tool.active{background:#8fba70;color:white}
+.palette{display:grid;grid-template-columns:repeat(2,1fr);justify-items:center;gap:8px;padding:7px 0}.swatch{width:29px;height:29px;border:3px solid white;outline:1px solid #aab5a8;border-radius:50%;cursor:pointer}.swatch.selected{outline:3px solid #8fba70}
+input[type=range]{width:100%;accent-color:#1686e9}.board{flex:1;min-width:0;position:relative;background:#fff}canvas{width:100%;height:100%;display:block;touch-action:none}
+footer{padding:6px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}footer button{border:0;border-radius:9px;background:#e0edd7;padding:7px 10px;color:#28583b;font-size:12px}
+.separator{height:1px;background:#cbdcc1;margin:3px}
+@media(max-width:600px){.app{border-width:5px}.toolbar{width:76px;padding:4px}.tool{min-height:48px;font-size:10px}.tool span{font-size:20px}.swatch{width:25px;height:25px}}
+</style></head>
+<body><div class="app">
+<header><button id="toggle" aria-label="نمایش ابزارها">☰</button><div><strong>بسم الله الرحمن الرحیم</strong><small>تخته تعاملی | آموزگار سکینه مصطفی لو 🇮🇷</small></div></header>
+<main><aside class="toolbar" id="tools">
+<button class="tool" data-tool="select"><span>👆</span>انتخاب</button>
+<button class="tool active" data-tool="pen"><span>✏️</span>قلم</button>
+<button class="tool" data-tool="eraser"><span>🧽</span>پاک‌کن</button>
+<button class="tool" data-tool="highlight"><span>🖍️</span>هایلایت</button>
+<button class="tool" data-tool="bucket"><span>🪣</span>سطل رنگ</button>
+<button class="tool" data-tool="hatch"><span>▨</span>هاشور</button>
+<button class="tool" data-tool="finger"><span>☝️</span>حالت لمس</button>
+<button class="tool" data-tool="mouse"><span>🖱️</span>حالت ماوس</button>
+<button class="tool" data-tool="laser"><span>🔴</span>لیزر</button>
+<button class="tool" data-tool="zoom"><span>🔎</span>ذره‌بین</button>
+<div class="separator"></div>
+<button class="tool" data-tool="line"><span>／</span>خط مستقیم</button>
+<button class="tool" data-tool="rect"><span>▭</span>مستطیل</button>
+<button class="tool" data-tool="circle"><span>◯</span>دایره</button>
+<button class="tool" data-tool="triangle"><span>△</span>مثلث</button>
+<button class="tool" data-tool="arrow"><span>➜</span>پیکان</button>
+<button class="tool" data-tool="diamond"><span>◇</span>لوزی</button>
+<div class="separator"></div>
+<button class="tool" id="openImage"><span>🖼️</span>بازکردن عکس</button>
+<input type="file" id="imageFile" accept="image/*" hidden>
+<div class="palette" id="palette"></div>
+<label style="font-size:11px;text-align:center">ضخامت قلم</label><input id="size" type="range" min="1" max="30" value="5">
+<button class="tool" id="undo"><span>↶</span>واگرد</button><button class="tool" id="redo"><span>↷</span>ازنو</button>
+<button class="tool" id="clear"><span>✨</span>پاک‌کردن تخته</button><button class="tool" id="save"><span>💾</span>ذخیره تصویر</button>
+</aside><section class="board"><canvas id="canvas"></canvas></section></main>
+<footer><button id="grid">زمینه شطرنجی</button><button id="white">زمینه سفید</button><button id="download">دانلود تخته</button></footer></div>
+<script>
+(()=>{const c=document.getElementById('canvas'),ctx=c.getContext('2d'),host=c.parentElement;let color='#2055df',tool='pen',size=5,down=false,start=null,last=null,undo=[],redo=[],grid=false;
+const colors=['#2055df','#e32636','#159b55','#f0a000','#f4c51b','#8ab76b','#101827','#ffffff'];
+function background(){ctx.save();ctx.globalCompositeOperation='source-over';ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);if(grid){ctx.strokeStyle='#e7eee4';ctx.lineWidth=1;for(let x=0;x<c.width;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,c.height);ctx.stroke()}for(let y=0;y<c.height;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke()}}ctx.restore()}
+function resize(){let old;try{old=ctx.getImageData(0,0,c.width,c.height)}catch(e){}let r=host.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);c.width=Math.max(1,Math.floor(r.width*d));c.height=Math.max(1,Math.floor(r.height*d));ctx.setTransform(d,0,0,d,0,0);background();if(old){let t=document.createElement('canvas');t.width=old.width;t.height=old.height;t.getContext('2d').putImageData(old,0,0);ctx.drawImage(t,0,0,host.clientWidth,host.clientHeight)}}
+new ResizeObserver(resize).observe(host);resize();
+function snap(){undo.push(ctx.getImageData(0,0,c.width,c.height));if(undo.length>30)undo.shift();redo=[]}
+function pos(e){let r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function activate(t){tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t))}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>activate(b.dataset.tool));
+colors.forEach((v,i)=>{let b=document.createElement('button');b.className='swatch'+(!i?' selected':'');b.style.background=v;b.title=v;b.onclick=()=>{color=v;document.querySelectorAll('.swatch').forEach(q=>q.classList.remove('selected'));b.classList.add('selected')};document.getElementById('palette').append(b)});
+document.getElementById('size').oninput=e=>size=+e.target.value;
+function drawShape(t,a,b){ctx.beginPath();let dx=b.x-a.x,dy=b.y-a.y;if(t==='line'){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y)}else if(t==='rect'){ctx.rect(a.x,a.y,dx,dy)}else if(t==='circle'){ctx.ellipse(a.x+dx/2,a.y+dy/2,Math.abs(dx/2),Math.abs(dy/2),0,0,Math.PI*2)}else if(t==='triangle'){ctx.moveTo(a.x+dx/2,a.y);ctx.lineTo(b.x,a.y+dy);ctx.lineTo(a.x,a.y+dy);ctx.closePath()}else if(t==='diamond'){ctx.moveTo(a.x+dx/2,a.y);ctx.lineTo(b.x,a.y+dy/2);ctx.lineTo(a.x+dx/2,b.y);ctx.lineTo(a.x,a.y+dy/2);ctx.closePath()}else if(t==='arrow'){let ang=Math.atan2(dy,dx),len=Math.max(12,size*4);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-len*Math.cos(ang-Math.PI/6),b.y-len*Math.sin(ang-Math.PI/6));ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-len*Math.cos(ang+Math.PI/6),b.y-len*Math.sin(ang+Math.PI/6))}ctx.stroke()}
+c.addEventListener('pointerdown',e=>{let p=pos(e);if(['select','finger','mouse'].includes(tool))return;if(tool==='zoom'){host.style.transform=host.style.transform?'':'scale(1.2)';return}if(tool==='laser'){ctx.fillStyle='red';ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();return}if(tool==='bucket'){snap();ctx.fillStyle=color;ctx.fillRect(0,0,c.width,c.height);return}snap();down=true;start=last=p;c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointermove',e=>{if(!down)return;let p=pos(e);ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=color;ctx.lineWidth=size;if(['line','rect','circle','triangle','arrow','diamond'].includes(tool)){ctx.putImageData(undo[undo.length-1],0,0);let d=Math.min(devicePixelRatio||1,2);ctx.setTransform(d,0,0,d,0,0);ctx.strokeStyle=color;ctx.lineWidth=size;drawShape(tool,start,p)}else{ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);if(tool==='eraser'){ctx.globalCompositeOperation='destination-out';ctx.lineWidth=size*4}else if(tool==='highlight'){ctx.globalAlpha=.25;ctx.lineWidth=size*5}else if(tool==='hatch'){ctx.setLineDash([4,4]);ctx.lineWidth=Math.max(1,size/2)}ctx.stroke();last=p}ctx.restore()});
+function end(){down=false;start=last=null}c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+document.getElementById('openImage').onclick=()=>document.getElementById('imageFile').click();
+document.getElementById('imageFile').onchange=e=>{let f=e.target.files&&e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){alert('لطفاً یک فایل تصویری انتخاب کنید.');return}let url=URL.createObjectURL(f),img=new Image();img.onload=()=>{snap();let d=Math.min(devicePixelRatio||1,2),maxW=host.clientWidth*.8,maxH=host.clientHeight*.8,scale=Math.min(maxW/img.width,maxH/img.height,1),w=img.width*scale,h=img.height*scale;ctx.drawImage(img,(host.clientWidth-w)/2,(host.clientHeight-h)/2,w,h);URL.revokeObjectURL(url);e.target.value=''};img.onerror=()=>{URL.revokeObjectURL(url);alert('بازکردن تصویر ممکن نشد.')};img.src=url};
+document.getElementById('undo').onclick=()=>{if(undo.length){redo.push(ctx.getImageData(0,0,c.width,c.height));ctx.putImageData(undo.pop(),0,0)}};
+document.getElementById('redo').onclick=()=>{if(redo.length){undo.push(ctx.getImageData(0,0,c.width,c.height));ctx.putImageData(redo.pop(),0,0)}};
+document.getElementById('clear').onclick=()=>{snap();background()};
+document.getElementById('grid').onclick=()=>{grid=!grid;background()};
+document.getElementById('white').onclick=()=>{grid=false;background()};
+function save(){let a=document.createElement('a');a.download='takht-sakineh.png';a.href=c.toDataURL('image/png');a.click()}
+document.getElementById('save').onclick=document.getElementById('download').onclick=save;
+document.getElementById('toggle').onclick=()=>{let t=document.getElementById('tools');t.hidden=!t.hidden};
+})();
+</script></body></html>
